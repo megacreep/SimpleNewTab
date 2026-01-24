@@ -1,71 +1,104 @@
-window.requestFileSystem = window.requestFileSystem || window.webkitRequestFileSystem; 
-window.resolveLocalFileSystemURL = 
-  window.resolveLocalFileSystemURL || window.webkitResolveLocalFileSystemURL;
+var gCurrentList = [];
+var db = null;
+var DB_NAME = 'SimpleNewTabDB';
+var STORE_NAME = 'images';
 
-var gCurrentList;
+function openDatabase() {
+  return new Promise((resolve, reject) => {
+    if (db) {
+      resolve(db);
+      return;
+    }
+    var request = indexedDB.open(DB_NAME, 1);
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+    request.onupgradeneeded = (event) => {
+      var database = event.target.result;
+      if (!database.objectStoreNames.contains(STORE_NAME)) {
+        database.createObjectStore(STORE_NAME);
+      }
+    };
+  });
+}
 
-function errorHandler(tag) {
-  return function(e) {
-    console.log(tag + ': ' + e.name + ' ' + e.message);
-  }
+function saveImageToDb(id, blob) {
+  return openDatabase().then(database => {
+    return new Promise((resolve, reject) => {
+      var transaction = database.transaction([STORE_NAME], 'readwrite');
+      var store = transaction.objectStore(STORE_NAME);
+      var request = store.put(blob, id);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  });
+}
+
+function getImageFromDb(id) {
+  return openDatabase().then(database => {
+    return new Promise((resolve, reject) => {
+      var transaction = database.transaction([STORE_NAME], 'readonly');
+      var store = transaction.objectStore(STORE_NAME);
+      var request = store.get(id);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  });
+}
+
+function deleteImageFromDb(id) {
+  return openDatabase().then(database => {
+    return new Promise((resolve, reject) => {
+      var transaction = database.transaction([STORE_NAME], 'readwrite');
+      var store = transaction.objectStore(STORE_NAME);
+      var request = store.delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  });
 }
 
 function uploadFile(file) {
-  window.requestFileSystem(window.PERSISTENT, 100*1024*1024, function(fs) {
-    // Duplicate each file to local storage
-    saveFile(fs,file);
-  }, errorHandler('requestFileSystem'));
-}
-
-function saveFile(fs, file) {
-  fs.root.getFile(md5(file.name), {create: true},
-    function(fileEntry) {
-      fileEntry.createWriter(function(fileWriter) {
-        // write file system
-        fileWriter.write(file);
-
-        // write local storage
-        addFileIndex(fileEntry.toURL());
-
-        // add to page
-        let container = document.getElementById('container');
-        let img = createImage(fileEntry.toURL());
-        container.appendChild(img);
-      }, errorHandler('writeFile'));
-    }, errorHandler('getFile'));
-}
-
-function deleteFile(url) {
-  window.resolveLocalFileSystemURL(url, function(fileEntry) {
-    fileEntry.remove(function() {
-    }, errorHandler('removeFile'));
+  var id = md5(file.name + file.size + file.lastModified);
+  saveImageToDb(id, file).then(() => {
+    addFileIndex(id);
+    var container = document.getElementById('container');
+    var blobUrl = URL.createObjectURL(file);
+    var img = createImage(id, blobUrl);
+    container.appendChild(img);
+  }).catch(err => {
+    console.log('Error saving image: ' + err);
   });
-  removeFileIndex(url);
 }
 
-function addFileIndex(url) {
-  gCurrentList.push(url);
+function deleteFile(id) {
+  deleteImageFromDb(id).catch(err => {
+    console.log('Error deleting image: ' + err);
+  });
+  removeFileIndex(id);
+}
+
+function addFileIndex(id) {
+  gCurrentList.push(id);
   chrome.storage.local.set({
     imageList: gCurrentList
-  }, function() {
-    //TODO add callback here
   });
 }
 
-function removeFileIndex(url) {
-  var currentList;
+function removeFileIndex(id) {
   chrome.storage.local.get({
     imageList: []
   }, function(items) {
-    currentList = items.imageList;
-    var index = currentList.indexOf(url);
+    var currentList = items.imageList;
+    var index = currentList.indexOf(id);
     if (index > -1) {
       currentList.splice(index, 1);
       chrome.storage.local.set({
         imageList: currentList
-      }, function() {
-        //TODO add callback here
-      })
+      });
+      gCurrentList = currentList;
     }
   });
 }
@@ -73,49 +106,64 @@ function removeFileIndex(url) {
 function onDeleteClicked(event) {
   var targetElement = event.target || event.srcElement;
   var rootImg = targetElement.parentNode.parentNode;
-  var url = rootImg.dataset.url;
-  deleteFile(url);
+  var id = rootImg.dataset.id;
+  deleteFile(id);
   rootImg.parentNode.removeChild(rootImg);
 }
 
-function createImage(url) {
-  let img = document.createElement('div');
+function createImage(id, blobUrl) {
+  var img = document.createElement('div');
   img.setAttribute('class', 'img');
-  img.style.backgroundImage = 'url(' + url + ')';
-  img.dataset.url = url;
+  img.style.backgroundImage = 'url(' + blobUrl + ')';
+  img.dataset.id = id;
   img.innerHTML = '<a class="overlay"><span class="icon"></span></a>';
-  let removeButton = img.firstChild;
+  var removeButton = img.firstChild;
   removeButton.addEventListener('click', onDeleteClicked);
   return img;
 }
 
-window.onload = function() {
+async function loadImages() {
   var container = document.querySelector('#container');
-  chrome.storage.local.get({
-    imageList: []
-  }, function(items) {
-    var urlList = items.imageList;
-    var fragment = document.createDocumentFragment();
-    let counter = 0;
-    for (var i = 0, url; url = urlList[i]; i++, counter++) {
-      let img = createImage(url);
-      fragment.appendChild(img);
-    }
-    container.appendChild(fragment);
-    gCurrentList = urlList;
-  })
+  return new Promise(resolve => {
+    chrome.storage.local.get({
+      imageList: []
+    }, async function(items) {
+      var idList = items.imageList;
+      var fragment = document.createDocumentFragment();
+      for (var i = 0; i < idList.length; i++) {
+        var id = idList[i];
+        try {
+          var blob = await getImageFromDb(id);
+          if (blob) {
+            var blobUrl = URL.createObjectURL(blob);
+            var img = createImage(id, blobUrl);
+            fragment.appendChild(img);
+          }
+        } catch (err) {
+          console.log('Error loading image ' + id + ': ' + err);
+        }
+      }
+      container.appendChild(fragment);
+      gCurrentList = idList;
+      resolve();
+    });
+  });
 }
 
-// add drag and drop
-let dnd = DnDFileController('body', function(data) {
-  chosenEntry = null;
+window.onload = function() {
+  openDatabase().then(() => {
+    loadImages();
+  });
+};
+
+var dnd = DnDFileController('body', function(data) {
   for (var i = 0; i < data.items.length; i++) {
     var item = data.items[i];
-    if (item.kind == 'file' &&
-        item.type.match('image/*') &&
-        item.webkitGetAsEntry()) {
-      chosenEntry = item.webkitGetAsEntry();
-      chosenEntry.file(uploadFile);
+    if (item.kind == 'file' && item.type.match('image/*')) {
+      var file = item.getAsFile();
+      if (file) {
+        uploadFile(file);
+      }
     }
-  };
-})
+  }
+});
