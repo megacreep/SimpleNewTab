@@ -49,4 +49,7 @@ function randomSet() {
   });
 }
 
-window.onload = randomSet;
+window.onload = function() {
+  randomSet();
+  initializeTasksUI();
+};

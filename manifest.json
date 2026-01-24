@@ -6,8 +6,14 @@
   "version": "1.1",
 
   "permissions": [
-    "storage"
+    "storage",
+    "identity"
   ],
+
+  "oauth2": {
+    "client_id": "531303322890-bakfbgluvldt19crnr0opebmkd8jc9l8.apps.googleusercontent.com",
+    "scopes": ["https://www.googleapis.com/auth/tasks.readonly"]
+  },
 
   "icons": {
     "16": "images/icon16.png",
