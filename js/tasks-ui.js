@@ -28,13 +28,26 @@ var TasksUI = (function() {
     content.className = 'tasks-content';
     sidebar.appendChild(content);
 
-    document.body.appendChild(sidebar);
+    var mainContainer = document.getElementById('main-container');
+    if (mainContainer) {
+      mainContainer.appendChild(sidebar);
+    } else {
+      document.body.appendChild(sidebar);
+    }
 
-    // Restore sidebar state
+    // Restore sidebar state, then show and enable animations
     chrome.storage.local.get([SIDEBAR_STATE_KEY], function(result) {
       if (result[SIDEBAR_STATE_KEY] !== false) {
         sidebar.classList.add('expanded');
       }
+      // Show sidebar after state is set
+      sidebar.classList.add('ready');
+      // Enable transitions after next frame
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          sidebar.classList.add('animate');
+        });
+      });
     });
 
     return sidebar;
