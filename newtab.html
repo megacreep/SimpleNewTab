@@ -10,16 +10,54 @@
         height: 100%;
         width: 100%;
         overflow: hidden;
+        background-color: #1a1a1a;
       }
-      body {
-        background-repeat: no-repeat;
-        background-attachment: fixed;
-        background-position: center;
-        background-size: contain;
+
+      #main-container {
+        display: flex;
+        height: 100vh;
+        width: 100%;
+      }
+
+      #masonry-container {
+        flex: 1;
+        column-count: 5;
+        column-gap: 4px;
+        column-fill: auto;
+        padding: 4px;
+        height: 135%;
+        box-sizing: border-box;
+        overflow: hidden;
+      }
+
+      .masonry-item {
+        margin-bottom: 4px;
+        display: block;
+        width: 100%;
+        border-radius: 4px;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+      }
+
+      .masonry-item.loaded {
+        opacity: 1;
+      }
+
+      .empty-state {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        color: rgba(255, 255, 255, 0.5);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        font-size: 18px;
       }
     </style>
   </head>
   <body>
+    <div id="main-container">
+      <div id="masonry-container"></div>
+    </div>
     <script src="js/tasks-api.js"></script>
     <script src="js/tasks-ui.js"></script>
     <script src="newtab.js"></script>
