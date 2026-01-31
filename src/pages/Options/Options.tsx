@@ -2,7 +2,21 @@ import React, { useEffect, useState, useRef } from 'react';
 import { storage } from '../../services/storage';
 import { imageDB } from '../../services/imageDB';
 import { generateFileId } from '../../utils/hash';
-import './Options.css';
+import {
+    GlobalStyle,
+    OptionsContainer,
+    Header,
+    Title,
+    UploadSection,
+    DropZone,
+    DropZoneText,
+    ImagesSection,
+    ImageGrid,
+    ImageCard,
+    ImagePreview,
+    DeleteButton,
+    DragOverlay
+} from './Options.styles';
 
 interface ImageItem {
     id: string;
@@ -28,16 +42,18 @@ export const Options: React.FC = () => {
             const { imageList } = await storage.get(['imageList']);
             const loaded: ImageItem[] = [];
 
-            for (const id of imageList) {
-                try {
-                    const blob = await imageDB.get(id);
-                    if (blob) {
-                        const url = URL.createObjectURL(blob);
-                        objectUrls.current.push(url);
-                        loaded.push({ id, url });
+            if (imageList) {
+                for (const id of imageList) {
+                    try {
+                        const blob = await imageDB.get(id);
+                        if (blob) {
+                            const url = URL.createObjectURL(blob);
+                            objectUrls.current.push(url);
+                            loaded.push({ id, url });
+                        }
+                    } catch (e) {
+                        console.error(`Failed to load image ${id}`, e);
                     }
-                } catch (e) {
-                    console.error(`Failed to load image ${id}`, e);
                 }
             }
             setImages(loaded);
@@ -96,7 +112,8 @@ export const Options: React.FC = () => {
         if (newIds.length > 0) {
             // Update storage
             const { imageList } = await storage.get(['imageList']);
-            const updatedList = [...imageList, ...newIds];
+            const currentList = imageList || [];
+            const updatedList = [...currentList, ...newIds];
             // Deduplicate just in case
             const uniqueList = Array.from(new Set(updatedList));
 
@@ -111,8 +128,10 @@ export const Options: React.FC = () => {
         try {
             await imageDB.delete(id);
             const { imageList } = await storage.get(['imageList']);
-            const updatedList = imageList.filter(itemId => itemId !== id);
-            await storage.set({ imageList: updatedList });
+            if (imageList) {
+                const updatedList = imageList.filter(itemId => itemId !== id);
+                await storage.set({ imageList: updatedList });
+            }
 
             // Update local state
             setImages(prev => prev.filter(img => img.id !== id));
@@ -125,58 +144,59 @@ export const Options: React.FC = () => {
     };
 
     return (
-        <div className="options-container" onDragEnter={handleDrag}>
-            <header>
-                <h1>Simple New Tab Options</h1>
-            </header>
+        <>
+            <GlobalStyle />
+            <OptionsContainer onDragEnter={handleDrag}>
+                <Header>
+                    <Title>Simple New Tab Options</Title>
+                </Header>
 
-            <section className="upload-section">
-                <div
-                    className={`drop-zone ${dragActive ? 'active' : ''}`}
-                    onDragEnter={handleDrag}
-                    onDragLeave={handleDrag}
-                    onDragOver={handleDrag}
-                    onDrop={handleDrop}
-                    onClick={() => document.getElementById('file-upload')?.click()}
-                >
-                    <p>Drag and drop images here or click to upload</p>
-                    <input
-                        type="file"
-                        id="file-upload"
-                        multiple
-                        accept="image/*"
-                        onChange={handleChange}
-                        style={{ display: 'none' }}
-                    />
-                </div>
-            </section>
+                <UploadSection>
+                    <DropZone
+                        $isActive={dragActive}
+                        onDragEnter={handleDrag}
+                        onDragLeave={handleDrag}
+                        onDragOver={handleDrag}
+                        onDrop={handleDrop}
+                        onClick={() => document.getElementById('file-upload')?.click()}
+                    >
+                        <DropZoneText>Drag and drop images here or click to upload</DropZoneText>
+                        <input
+                            type="file"
+                            id="file-upload"
+                            multiple
+                            accept="image/*"
+                            onChange={handleChange}
+                            style={{ display: 'none' }}
+                        />
+                    </DropZone>
+                </UploadSection>
 
-            <section className="images-section">
-                <h2>Your Images ({images.length})</h2>
-                {loading ? (
-                    <div>Loading...</div>
-                ) : (
-                    <div className="image-grid">
-                        {images.map(img => (
-                            <div key={img.id} className="image-card">
-                                <div
-                                    className="image-preview"
-                                    style={{ backgroundImage: `url(${img.url})` }}
-                                />
-                                <button
-                                    className="delete-btn"
-                                    onClick={() => handleDelete(img.id)}
-                                    title="Remove image"
-                                >
-                                    &times;
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                )}
-            </section>
+                <ImagesSection>
+                    <h2>Your Images ({images.length})</h2>
+                    {loading ? (
+                        <div>Loading...</div>
+                    ) : (
+                        <ImageGrid>
+                            {images.map(img => (
+                                <ImageCard key={img.id}>
+                                    <ImagePreview
+                                        style={{ backgroundImage: `url(${img.url})` }}
+                                    />
+                                    <DeleteButton
+                                        onClick={() => handleDelete(img.id)}
+                                        title="Remove image"
+                                    >
+                                        &times;
+                                    </DeleteButton>
+                                </ImageCard>
+                            ))}
+                        </ImageGrid>
+                    )}
+                </ImagesSection>
 
-            {dragActive && <div className="drag-overlay">Drop files to upload</div>}
-        </div>
+                {dragActive && <DragOverlay>Drop files to upload</DragOverlay>}
+            </OptionsContainer>
+        </>
     );
 };

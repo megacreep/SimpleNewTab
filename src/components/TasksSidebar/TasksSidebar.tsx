@@ -2,7 +2,27 @@ import React, { useEffect, useState } from 'react';
 import { googleTasks } from '../../services/googleTasks';
 import type { GoogleTaskList } from '../../services/googleTasks';
 import { storage } from '../../services/storage';
-import './TasksSidebar.css';
+import {
+    SidebarContainer,
+    ToggleButtonArrow,
+    Header,
+    HeaderIcon,
+    TasksContent,
+    LoadingData,
+    SignInContainer,
+    SignInText,
+    SignInButton,
+    ErrorContainer,
+    RetryButton,
+    EmptyState,
+    EmptyIcon,
+    TaskListContainer,
+    TaskListHeader,
+    TaskListItems,
+    TaskItem,
+    TaskItemTitle,
+    TaskItemDue
+} from './TasksSidebar.styles';
 
 interface TasksSidebarProps {
     initialExpanded?: boolean;
@@ -83,49 +103,56 @@ export const TasksSidebar: React.FC<TasksSidebarProps> = () => {
     };
 
     return (
-        <div className={`tasks-sidebar ${expanded ? 'expanded' : ''}`}>
-            <button className="tasks-toggle" onClick={handleToggle} title="Toggle Tasks" />
+        <SidebarContainer $isExpanded={expanded}>
+            <ToggleButtonArrow
+                onClick={handleToggle}
+                title="Toggle Tasks"
+                $isExpanded={expanded}
+            />
 
-            <div className="tasks-header">
-                <svg className="tasks-header-icon" viewBox="0 0 24 24" fill="currentColor">
+            <Header $isExpanded={expanded}>
+                <HeaderIcon viewBox="0 0 24 24" fill="currentColor">
                     <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
-                </svg>
+                </HeaderIcon>
                 Tasks
-            </div>
+            </Header>
 
-            <div className="tasks-content">
-                {loading && <div className="tasks-loading">Loading tasks</div>}
+            <TasksContent $isExpanded={expanded}>
+                {loading && <LoadingData>Loading tasks</LoadingData>}
 
                 {!loading && !isAuthenticated && (
-                    <div className="tasks-signin">
-                        <div className="tasks-signin-text">Connect to Google Tasks to see your tasks here</div>
-                        <button className="tasks-signin-btn" onClick={handleSignIn}>Connect Google Tasks</button>
-                    </div>
+                    <SignInContainer>
+                        <SignInText>Connect to Google Tasks to see your tasks here</SignInText>
+                        <SignInButton onClick={handleSignIn}>Connect Google Tasks</SignInButton>
+                    </SignInContainer>
                 )}
 
                 {!loading && isAuthenticated && error && (
-                    <div className="tasks-error">
+                    <ErrorContainer>
                         <div>{error}</div>
-                        <button className="tasks-retry-btn" onClick={() => loadTasks(true)}>Retry</button>
-                    </div>
+                        <RetryButton onClick={() => loadTasks(true)}>Retry</RetryButton>
+                    </ErrorContainer>
                 )}
 
                 {!loading && isAuthenticated && !error && data && data.length === 0 && (
-                    <div className="tasks-empty">
-                        <div className="tasks-empty-icon">&#10003;</div>
+                    <EmptyState>
+                        <EmptyIcon>&#10003;</EmptyIcon>
                         <div>No tasks</div>
-                    </div>
+                    </EmptyState>
                 )}
 
                 {!loading && isAuthenticated && !error && data && data.map(list => {
                     if (!list.tasks || list.tasks.length === 0) return null;
 
                     return (
-                        <div key={list.id} className={`task-list ${collapsedLists[list.id] ? 'collapsed' : ''}`}>
-                            <div className="task-list-header" onClick={() => toggleList(list.id)}>
+                        <TaskListContainer key={list.id}>
+                            <TaskListHeader
+                                onClick={() => toggleList(list.id)}
+                                $isCollapsed={collapsedLists[list.id]}
+                            >
                                 {list.title}
-                            </div>
-                            <div className="task-list-items">
+                            </TaskListHeader>
+                            <TaskListItems $isCollapsed={collapsedLists[list.id]}>
                                 {list.tasks.map(task => {
                                     let dateStr = '';
                                     let isOverdue = false;
@@ -138,21 +165,21 @@ export const TasksSidebar: React.FC<TasksSidebarProps> = () => {
                                     }
 
                                     return (
-                                        <div key={task.id} className="task-item">
-                                            <div className="task-item-title">{task.title}</div>
+                                        <TaskItem key={task.id}>
+                                            <TaskItemTitle>{task.title}</TaskItemTitle>
                                             {dateStr && (
-                                                <div className={`task-item-due ${isOverdue ? 'overdue' : ''}`}>
+                                                <TaskItemDue $isOverdue={isOverdue}>
                                                     Due: {dateStr}
-                                                </div>
+                                                </TaskItemDue>
                                             )}
-                                        </div>
+                                        </TaskItem>
                                     );
                                 })}
-                            </div>
-                        </div>
+                            </TaskListItems>
+                        </TaskListContainer>
                     );
                 })}
-            </div>
-        </div>
+            </TasksContent>
+        </SidebarContainer>
     );
 };

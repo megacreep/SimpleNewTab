@@ -1,9 +1,15 @@
 import React, { useEffect, useState, useRef } from 'react';
-import Masonry from 'react-masonry-css';
 import { storage } from '../../services/storage';
 import { imageDB } from '../../services/imageDB';
 import { TasksSidebar } from '../../components/TasksSidebar/TasksSidebar';
-import './NewTab.css';
+import {
+    GlobalStyle,
+    MainContainer,
+    MasonryContainer,
+    StyledMasonry,
+    MasonryItem,
+    EmptyState
+} from './NewTab.styles';
 
 const MAX_COLUMNS = 5;
 const MAX_IMAGES_PER_COLUMN = 8;
@@ -84,30 +90,33 @@ export const NewTab: React.FC = () => {
     };
 
     return (
-        <div id="main-container">
-            <div id="masonry-container">
-                {loading ? (
-                    <div className="empty-state">Loading...</div>
-                ) : images.length === 0 ? (
-                    <div className="empty-state">Add images in options to see them here</div>
-                ) : (
-                    <Masonry
-                        breakpointCols={breakpointColumnsObj}
-                        className="my-masonry-grid"
-                        columnClassName="my-masonry-grid_column"
-                    >
-                        {images.map(img => (
-                            <img
-                                key={img.id}
-                                src={img.url}
-                                className="masonry-item loaded"
-                                alt=""
-                            />
-                        ))}
-                    </Masonry>
-                )}
-            </div>
-            <TasksSidebar />
-        </div>
+        <>
+            <GlobalStyle />
+            <MainContainer>
+                <MasonryContainer>
+                    {loading ? (
+                        <EmptyState>Loading...</EmptyState>
+                    ) : images.length === 0 ? (
+                        <EmptyState>Add images in options to see them here</EmptyState>
+                    ) : (
+                        <StyledMasonry
+                            breakpointCols={breakpointColumnsObj}
+                            className="my-masonry-grid"
+                            columnClassName="my-masonry-grid_column"
+                        >
+                            {images.map(img => (
+                                <MasonryItem
+                                    key={img.id}
+                                    src={img.url}
+                                    className="loaded"
+                                    alt=""
+                                />
+                            ))}
+                        </StyledMasonry>
+                    )}
+                </MasonryContainer>
+                <TasksSidebar />
+            </MainContainer>
+        </>
     );
 };
