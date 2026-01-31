@@ -3,7 +3,6 @@ import Masonry from 'react-masonry-css';
 import { storage } from '../../services/storage';
 import { imageDB } from '../../services/imageDB';
 import { TasksSidebar } from '../../components/TasksSidebar/TasksSidebar';
-import './NewTab.css';
 
 const MAX_COLUMNS = 5;
 const MAX_IMAGES_PER_COLUMN = 8;
@@ -84,23 +83,23 @@ export const NewTab: React.FC = () => {
     };
 
     return (
-        <div id="main-container">
-            <div id="masonry-container">
+        <div className="flex h-screen w-full relative bg-[#1a1a1a] overflow-hidden">
+            <div className="flex-1 p-1 h-full overflow-y-hidden box-border">
                 {loading ? (
-                    <div className="empty-state">Loading...</div>
+                    <div className="flex items-center justify-center h-full text-white/50 text-lg font-sans">Loading...</div>
                 ) : images.length === 0 ? (
-                    <div className="empty-state">Add images in options to see them here</div>
+                    <div className="flex items-center justify-center h-full text-white/50 text-lg font-sans">Add images in options to see them here</div>
                 ) : (
                     <Masonry
                         breakpointCols={breakpointColumnsObj}
-                        className="my-masonry-grid"
-                        columnClassName="my-masonry-grid_column"
+                        className="flex -ml-1 w-auto"
+                        columnClassName="pl-1 bg-clip-padding"
                     >
                         {images.map(img => (
                             <img
                                 key={img.id}
                                 src={img.url}
-                                className="masonry-item loaded"
+                                className="mb-1 block w-full rounded opacity-100 transition-opacity duration-300 ease-in-out"
                                 alt=""
                             />
                         ))}

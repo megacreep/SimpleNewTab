@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { googleTasks } from '../../services/googleTasks';
 import type { GoogleTaskList } from '../../services/googleTasks';
 import { storage } from '../../services/storage';
-import './TasksSidebar.css';
 
 interface TasksSidebarProps {
     initialExpanded?: boolean;
@@ -83,36 +82,46 @@ export const TasksSidebar: React.FC<TasksSidebarProps> = () => {
     };
 
     return (
-        <div className={`tasks-sidebar ${expanded ? 'expanded' : ''}`}>
-            <button className="tasks-toggle" onClick={handleToggle} title="Toggle Tasks" />
+        <div className={`relative h-full bg-[#2d2d2d]/95 text-white font-sans z-[1000] flex flex-col overflow-hidden shrink-0 transition-[width] duration-300 ease-out ${expanded ? 'w-80' : 'w-6'}`}>
+            <button
+                className="absolute left-0 top-0 w-6 min-w-[24px] h-full bg-[#2d2d2d]/95 border-none text-white/60 cursor-pointer flex items-center justify-center text-xs transition-colors shadow-[-2px_0_8px_rgba(0,0,0,0.15)] z-10 hover:bg-black/80 hover:text-white/90"
+                onClick={handleToggle}
+                title="Toggle Tasks"
+            >
+                {expanded ? '\u276F' : '\u276E'}
+            </button>
 
-            <div className="tasks-header">
-                <svg className="tasks-header-icon" viewBox="0 0 24 24" fill="currentColor">
+            <div className={`py-5 pr-5 pl-[34px] border-b border-white/10 text-lg font-semibold flex items-center gap-2.5 whitespace-nowrap transition-opacity duration-200 ${expanded ? 'opacity-100 visible delay-100' : 'opacity-0 invisible'}`}>
+                <svg className="w-6 h-6 opacity-90" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-9 14l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z" />
                 </svg>
                 Tasks
             </div>
 
-            <div className="tasks-content">
-                {loading && <div className="tasks-loading">Loading tasks</div>}
+            <div className={`flex-1 overflow-y-auto py-2.5 pl-6 [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-white/30 [&::-webkit-scrollbar-thumb]:rounded-sm transition-opacity duration-200 ${expanded ? 'opacity-100 visible delay-100' : 'opacity-0 invisible'}`}>
+                {loading && (
+                    <div className="flex items-center justify-center h-full text-white/50">
+                        Loading tasks <div className="ml-2.5 w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    </div>
+                )}
 
                 {!loading && !isAuthenticated && (
-                    <div className="tasks-signin">
-                        <div className="tasks-signin-text">Connect to Google Tasks to see your tasks here</div>
-                        <button className="tasks-signin-btn" onClick={handleSignIn}>Connect Google Tasks</button>
+                    <div className="flex flex-col items-center justify-center h-full p-5 text-center">
+                        <div className="text-sm text-white/70 mb-5">Connect to Google Tasks to see your tasks here</div>
+                        <button className="bg-[#4285f4] text-white border-none py-3 px-6 rounded text-sm font-medium cursor-pointer transition-colors hover:bg-[#3367d6]" onClick={handleSignIn}>Connect Google Tasks</button>
                     </div>
                 )}
 
                 {!loading && isAuthenticated && error && (
-                    <div className="tasks-error">
+                    <div className="p-5 text-center text-[#ff6b6b]">
                         <div>{error}</div>
-                        <button className="tasks-retry-btn" onClick={() => loadTasks(true)}>Retry</button>
+                        <button className="bg-transparent text-white border border-white/30 py-2 px-4 rounded text-[13px] cursor-pointer mt-2.5 transition-colors hover:bg-white/10" onClick={() => loadTasks(true)}>Retry</button>
                     </div>
                 )}
 
                 {!loading && isAuthenticated && !error && data && data.length === 0 && (
-                    <div className="tasks-empty">
-                        <div className="tasks-empty-icon">&#10003;</div>
+                    <div className="flex flex-col items-center justify-center h-full p-5 text-center text-white/50">
+                        <div className="text-5xl mb-4 opacity-50">&#10003;</div>
                         <div>No tasks</div>
                     </div>
                 )}
@@ -120,12 +129,15 @@ export const TasksSidebar: React.FC<TasksSidebarProps> = () => {
                 {!loading && isAuthenticated && !error && data && data.map(list => {
                     if (!list.tasks || list.tasks.length === 0) return null;
 
+                    const isCollapsed = collapsedLists[list.id];
+
                     return (
-                        <div key={list.id} className={`task-list ${collapsedLists[list.id] ? 'collapsed' : ''}`}>
-                            <div className="task-list-header" onClick={() => toggleList(list.id)}>
+                        <div key={list.id} className="mb-2.5">
+                            <div className="px-5 py-3 text-sm font-semibold text-white/70 uppercase tracking-wide cursor-pointer flex items-center gap-2 hover:bg-white/5" onClick={() => toggleList(list.id)}>
+                                <span className={`text-[10px] transition-transform duration-200 ${isCollapsed ? '-rotate-90' : 'rotate-0'}`}>&#9660;</span>
                                 {list.title}
                             </div>
-                            <div className="task-list-items">
+                            <div className={`${isCollapsed ? 'hidden' : 'block'}`}>
                                 {list.tasks.map(task => {
                                     let dateStr = '';
                                     let isOverdue = false;
@@ -138,10 +150,10 @@ export const TasksSidebar: React.FC<TasksSidebarProps> = () => {
                                     }
 
                                     return (
-                                        <div key={task.id} className="task-item">
-                                            <div className="task-item-title">{task.title}</div>
+                                        <div key={task.id} className="py-2.5 pr-5 pl-[35px] text-sm leading-snug border-b border-white/5 relative hover:bg-white/5 before:absolute before:left-5 before:top-[14px] before:w-2 before:h-2 before:border-2 before:border-white/50 before:rounded-[2px]">
+                                            <div className="text-white">{task.title}</div>
                                             {dateStr && (
-                                                <div className={`task-item-due ${isOverdue ? 'overdue' : ''}`}>
+                                                <div className={`text-xs mt-1 ${isOverdue ? 'text-[#ff6b6b]' : 'text-white/50'}`}>
                                                     Due: {dateStr}
                                                 </div>
                                             )}
